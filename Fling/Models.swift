@@ -9,6 +9,14 @@ struct League: Identifiable, Hashable {
     let sport: String
     let path: String
     let extraQuery: String
+    var fullName: String {
+        switch id {
+        case "ncaaf": return "College Football"
+        case "ncaam": return "Men's College Basketball"
+        default: return name
+        }
+    }
+    var isCollege: Bool { id == "ncaaf" || id == "ncaam" }
 
     static let all: [League] = [
         League(id: "ncaaf", name: "NCAAF", sport: "football", path: "college-football", extraQuery: "groups=80"),
