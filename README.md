@@ -7,8 +7,8 @@ A dark, card-style scores app for iPhone. Every game has **Fling** buttons that 
 
 ## Build
 
-GitHub Actions builds an unsigned IPA on every push to `main` and attaches it to a release. The Home Assistant webhook ID comes from the `FLING_WEBHOOK_ID` repository secret.
+GitHub Actions builds an unsigned IPA on every push to `main` and attaches it to a release.
 
 ## Install
 
-Download `Fling.ipa` from the latest release on the iPhone, then open it with SideStore (SideStore signs it with your Apple ID and refreshes it every 7 days).
+Download `Fling.ipa` from the latest release on the iPhone, then open it with SideStore (SideStore signs it with your Apple ID and refreshes it every 7 days). Open Settings in the app and paste your Home Assistant webhook ID once.

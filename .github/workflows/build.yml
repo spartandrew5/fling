@@ -20,14 +20,11 @@ jobs:
           xcodegen generate
 
       - name: Build (unsigned)
-        env:
-          FLING_WEBHOOK_ID: ${{ secrets.FLING_WEBHOOK_ID }}
         run: |
           xcodebuild -version
           xcodebuild -project Fling.xcodeproj -scheme Fling -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            FLING_WEBHOOK_ID="$FLING_WEBHOOK_ID" \
             CURRENT_PROJECT_VERSION=${{ github.run_number }} \
             build > build.log 2>&1 || { grep -E "error:" -A4 build.log | head -150; tail -40 build.log; exit 1; }
           grep -E "warning:" build.log | sort -u | head -40 || true
