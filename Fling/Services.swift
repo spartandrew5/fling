@@ -41,11 +41,17 @@ enum FlingError: LocalizedError {
     }
 }
 
+struct AppleEventInfo: Equatable {
+    let id: String
+    let homeColor: String?
+    let awayColor: String?
+}
+
 actor AppleEvents {
     static let shared = AppleEvents()
 
     private var key: String?
-    private var cache: [String: String] = [:]
+    private var cache: [String: AppleEventInfo] = [:]
     private let ua = "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15"
 
     private func get(_ url: URL) async throws -> Data {
@@ -116,7 +122,13 @@ actor AppleEvents {
     }
 
     func eventID(for game: Game) async throws -> String {
-        if let id = cache[game.id] { return id }
+        try await info(for: game).id
+    }
+
+    func cached(_ game: Game) -> AppleEventInfo? { cache[game.id] }
+
+    func info(for game: Game) async throws -> AppleEventInfo {
+        if let hit = cache[game.id] { return hit }
         let terms = [
             "\(game.away.location) \(game.home.location)",
             "\(game.away.name) \(game.home.name)",
@@ -124,13 +136,18 @@ actor AppleEvents {
         ]
         for term in terms {
             let events = try await search(term)
-            let best = events.compactMap { ev -> (String, Double)? in
-                guard let id = ev["id"] as? String, let s = score(ev, game) else { return nil }
-                return (id, s)
+            let best = events.compactMap { ev -> ([String: Any], Double)? in
+                guard let s = score(ev, game) else { return nil }
+                return (ev, s)
             }.min { $0.1 < $1.1 }
-            if let best {
-                cache[game.id] = best.0
-                return best.0
+            if let ev = best?.0, let id = ev["id"] as? String {
+                let comps = (ev["competitors"] as? [[String: Any]]) ?? []
+                let color = { (home: Bool) -> String? in
+                    comps.first { ($0["isHome"] as? Bool) == home }?["backgroundColor"] as? String
+                }
+                let info = AppleEventInfo(id: id, homeColor: color(true), awayColor: color(false))
+                cache[game.id] = info
+                return info
             }
         }
         throw FlingError.gameNotFound

@@ -228,3 +228,27 @@ extension ESPN {
         return GameSummary(try JSONDecoder().decode(SummaryResponse.self, from: data))
     }
 }
+
+// MARK: - Short team names for tables ("Man City", not "Manchester City")
+
+actor TeamNames {
+    static let shared = TeamNames()
+    private var cache: [String: [String: String]] = [:]
+
+    func names(_ league: League) async -> [String: String] {
+        if let c = cache[league.id] { return c }
+        let url = URL(string: "https://site.api.espn.com/apis/site/v2/sports/\(league.sport)/\(league.path)/teams?limit=1000")!
+        guard let (data, _) = try? await URLSession.shared.data(from: url),
+              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let sports = root["sports"] as? [[String: Any]],
+              let leagues = sports.first?["leagues"] as? [[String: Any]],
+              let teams = leagues.first?["teams"] as? [[String: Any]] else { return [:] }
+        var out: [String: String] = [:]
+        for t in teams {
+            guard let team = t["team"] as? [String: Any], let id = team["id"] as? String else { continue }
+            out[id] = (team["shortDisplayName"] as? String) ?? (team["location"] as? String)
+        }
+        cache[league.id] = out
+        return out
+    }
+}

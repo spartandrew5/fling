@@ -118,8 +118,8 @@ struct GameCard: View {
     var body: some View {
         HStack(spacing: 14) {
             VStack(spacing: 12) {
-                TeamRow(team: game.away, game: game)
-                TeamRow(team: game.home, game: game)
+                TeamRow(team: game.first, game: game)
+                TeamRow(team: game.second, game: game)
             }
             Rectangle()
                 .fill(.white.opacity(0.08))
@@ -224,7 +224,7 @@ struct CardBackground: View {
         ZStack {
             Color(white: 0.09)
             LinearGradient(
-                colors: [game.away.color.opacity(strength), .clear, game.home.color.opacity(strength * 0.7)],
+                colors: [game.first.color.opacity(strength), .clear, game.second.color.opacity(strength * 0.7)],
                 startPoint: .topLeading, endPoint: .bottomTrailing
             )
         }

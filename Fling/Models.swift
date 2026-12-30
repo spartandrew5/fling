@@ -53,7 +53,7 @@ struct Team: Hashable {
     let isWinner: Bool
     let lines: [String]
 
-    var color: Color { Color(hex: colorHex) }
+    var color: Color { Color(hex: TeamColor.pick(colorHex, altColorHex)) }
 }
 
 struct Game: Identifiable, Hashable {
@@ -71,6 +71,11 @@ struct Game: Identifiable, Hashable {
     let situation: String?
 
     var networkText: String { networks.joined(separator: " · ") }
+
+    /// Soccer lists the home side first; US sports list the away team first.
+    var homeFirst: Bool { league.sport == "soccer" }
+    var first: Team { homeFirst ? home : away }
+    var second: Team { homeFirst ? away : home }
 
     func isDimmed(_ team: Team) -> Bool {
         state == .final && !team.isWinner && (away.isWinner || home.isWinner)
@@ -209,6 +214,23 @@ extension Game {
 }
 
 // MARK: - Color
+
+enum TeamColor {
+    static func rgb(_ hex: String) -> (Double, Double, Double)? {
+        var s = hex.trimmingCharacters(in: .whitespacesAndNewlines)
+        if s.hasPrefix("#") { s.removeFirst() }
+        guard s.count == 6, let v = UInt64(s, radix: 16) else { return nil }
+        return (Double((v >> 16) & 0xFF) / 255, Double((v >> 8) & 0xFF) / 255, Double(v & 0xFF) / 255)
+    }
+    static func luminance(_ hex: String) -> Double {
+        guard let (r, g, b) = rgb(hex) else { return 0.2 }
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    /// Near-white primaries wash out the card, so fall back to the alternate color.
+    static func pick(_ primary: String, _ alt: String) -> String {
+        luminance(primary) > 0.82 && luminance(alt) < 0.82 ? alt : primary
+    }
+}
 
 extension Color {
     init(hex: String) {
